@@ -51,12 +51,23 @@ func run() error {
 	}
 	fmt.Printf("Rig1 status: %s\n", statusVar.ToString())
 
-	// Read current frequency
-	freqVar, err := oleutil.GetProperty(rig1, "Freq")
-	if err != nil {
-		return fmt.Errorf("failed to get frequency: %w", err)
+	// Wait for OmniRig to sync with the rig and report a valid frequency
+	fmt.Println("Waiting for rig frequency...")
+	var originalFreq int64
+	for i := 0; i < 20; i++ {
+		freqVar, err := oleutil.GetProperty(rig1, "Freq")
+		if err != nil {
+			return fmt.Errorf("failed to get frequency: %w", err)
+		}
+		originalFreq = freqVar.Val
+		if originalFreq > 0 {
+			break
+		}
+		time.Sleep(250 * time.Millisecond)
 	}
-	originalFreq := freqVar.Val
+	if originalFreq == 0 {
+		return fmt.Errorf("rig did not report a valid frequency (still 0 Hz after 5 seconds)")
+	}
 	fmt.Printf("Current frequency: %d Hz (%.3f kHz)\n", originalFreq, float64(originalFreq)/1000)
 
 	// Raise frequency by 1 kHz
